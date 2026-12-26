@@ -22,6 +22,7 @@ self.addEventListener('message', e => { if (e.data === 'ouvre') { demande = true
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url); if (q.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(new URL('./', self.location).pathname)) return
   if (u.pathname.endsWith('.ics') || u.pathname.endsWith('files.json')) return
+  if (u.pathname.startsWith(new URL('./yaad/', self.location).pathname)) return        // l'app voisine a son propre gardien
   e.respondWith((async () => {
     const c = await caches.open(NAME), key = q.mode === 'navigate' ? new URL('./index.html', self.location).href : u.origin + u.pathname, hit = await c.match(key)
     if (hit) return hit
