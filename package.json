@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node finish.mjs"
+    "build": "vite build && node finish.mjs && npm run yaad",
+    "yaad": "node yaad/prep.mjs && vite build --config yaad/vite.config.ts && node yaad/finish.mjs"
   },
   "keywords": [],
   "author": "",
