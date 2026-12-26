@@ -13,6 +13,9 @@ export const Bas = ({ good, children, go, l = 'Continuer' }: { good?: boolean; c
 const Vrai = ({ m }: { m: Mot }) => <div className="row" style={{ gap: 14 }}><PatchMot m={m} s={66} /><div className="grow"><b className="b6" style={{ fontSize: 21, lineHeight: 1.2, display: 'block' }}>{m.tr}</b><span className="sub">{N(m.fr)}</span></div><Say k={W(m.i)} s={52} auto /></div>
 const attend = () => { const t = useRef(0); useEffect(() => () => clearTimeout(t.current), []); return (f: () => void, ms: number) => { t.current = window.setTimeout(f, ms) } }
 
+/* Un double toucher sur « Vérifier » ne doit pas noter la réponse à la place de la personne. */
+const useVerrou = () => { const t = useRef(0); return { arme: () => { t.current = performance.now() }, si: (f: () => void) => () => { if (performance.now() - t.current > 380) f() } } }
+
 /* Écouter, puis choisir le sens. */
 export function Oreille({ i, o, img, fin }: { i: string; o: string[]; img: boolean; fin: (x: 0 | 1) => void }) {
   const m = mot(i), [p, setP] = useState<string | null>(null), [muet, setMuet] = useState(!A.aSon(W(i))), dans = attend(), ok = p === i
@@ -29,33 +32,33 @@ const Dos = ({ m, plus }: { m: Mot; plus?: boolean }) => { const ph = AVEC[m.i]?
 
 /* Retrouver un mot de mémoire, puis vérifier soi-même. x : 1 su, 0.5 presque, 0 oublié ; ah : reconnu en le revoyant. */
 export function Dit({ i, fin }: { i: string; fin: (x: number, ah: 0 | 1) => void }) {
-  const m = mot(i), [r, setR] = useState<null | 'oui' | 'bout' | 'non'>(null)
+  const m = mot(i), v = useVerrou(), [r, setR0] = useState<null | 'oui' | 'bout' | 'non'>(null), setR = (x: 'oui' | 'bout' | 'non') => { v.arme(); setR0(x) }
   if (!r) return <><div className="stage" style={{ gap: 16 }}><Devant m={m} q="Comment on dit, en dari ?" /><p className="sub ctr" style={{ margin: 'auto 0', textWrap: 'balance' }}>Dis-le à voix haute. On vérifie juste après.</p></div>
     <div className="foot"><B onClick={() => setR('oui')}>Je l'ai</B><B v="two sml" onClick={() => setR('bout')}>Sur le bout de la langue</B><button className="lk" style={{ alignSelf: 'center' }} onClick={() => setR('non')}>Oublié</button></div></>
   return <><div className="stage" style={{ gap: 13 }}><div className="ask">{r === 'oui' ? 'C\'était ça ?' : 'Le voilà'}</div><Dos m={m} /></div>
-    <div className="foot">{r === 'oui' ? <div className="duo"><B v="two" onClick={() => fin(0.5, 1)}>Pas tout à fait</B><B onClick={() => { A.sfx('ok'); fin(1, 1) }}>C'était ça</B></div>
-      : <div className="duo"><B v="two" onClick={() => fin(0, 0)}>Ça ne me dit rien</B><B onClick={() => { A.sfx('pair'); fin(r === 'bout' ? 0.5 : 0, 1) }}>Ah oui !</B></div>}</div></>
+    <div className="foot">{r === 'oui' ? <div className="duo"><B v="two" onClick={v.si(() => fin(0.5, 1))}>Pas tout à fait</B><B onClick={v.si(() => { A.sfx('ok'); fin(1, 1) })}>C'était ça</B></div>
+      : <div className="duo"><B v="two" onClick={v.si(() => fin(0, 0))}>Ça ne me dit rien</B><B onClick={v.si(() => { A.sfx('pair'); fin(r === 'bout' ? 0.5 : 0, 1) })}>Ah oui !</B></div>}</div></>
 }
 
 /* Le même, dans une séance : trois réponses qui règlent le prochain rappel. */
 export function Rap({ i, rev, fin }: { i: string; rev?: boolean; fin: (g: Grade) => void }) {
-  const m = mot(i), [v, setV] = useState(false), [aide, setAide] = useState(false)
+  const m = mot(i), k = useVerrou(), [v, setV] = useState(false), [aide, setAide] = useState(false)
   if (!v) return <><div className="stage" style={{ gap: 16 }}><Devant m={m} q={rev ? 'Tu l\'as encore ?' : 'Dis-le en dari'} /><p className="sub ctr" style={{ margin: 'auto 0' }}>À voix haute, puis vérifie.</p></div>
-    <div className="foot"><B onClick={() => setV(true)}>Vérifier</B>{A.aSon(W(i)) ? <button className="lk" style={{ alignSelf: 'center' }} onClick={() => { setAide(true); A.amorce(W(i)) }}>{aide ? 'Réécouter le début' : 'Un indice'}</button> : <button className="lk" style={{ alignSelf: 'center' }} onClick={() => setAide(true)}>{aide ? `Ça commence par « ${debut(m.tr)} »` : 'Un indice'}</button>}</div></>
+    <div className="foot"><B onClick={() => { k.arme(); setV(true) }}>Vérifier</B>{A.aSon(W(i)) ? <button className="lk" style={{ alignSelf: 'center' }} onClick={() => { setAide(true); A.amorce(W(i)) }}>{aide ? 'Réécouter le début' : 'Un indice'}</button> : <button className="lk" style={{ alignSelf: 'center' }} onClick={() => setAide(true)}>{aide ? `Ça commence par « ${debut(m.tr)} »` : 'Un indice'}</button>}</div></>
   return <><div className="stage" style={{ gap: 13 }}><div className="ask">Tu l'avais ?</div><Dos m={m} /></div>
-    <div className="foot"><div className="rate"><B v="two" onClick={() => fin(1)}>Oublié</B><B v="two" onClick={() => { A.sfx('pair'); fin(2) }}>De justesse</B><B v="ok" onClick={() => { A.sfx('ok'); fin(aide ? 2 : 3) }}>Je l'avais</B></div></div></>
+    <div className="foot"><div className="rate"><B v="two" onClick={k.si(() => fin(1))}>Oublié</B><B v="two" onClick={k.si(() => { A.sfx('pair'); fin(2) })}>De justesse</B><B v="ok" onClick={k.si(() => { A.sfx('ok'); fin(aide ? 2 : 3) })}>Je l'avais</B></div></div></>
 }
 
 /* Retrouver avec des indices qui montent : le début du son, la première syllabe, puis le mot. */
 const debut = (tr: string) => { const m = tr.match(/^[^aeiou]*(?:aa|ai|au|a|e|i|o|u)/i); return m && m[0].length < tr.length ? m[0] : tr.slice(0, 1) }
 export function Retrouve({ i, neuf, fin }: { i: string; neuf: boolean; fin: (aides: number) => void }) {
-  const m = mot(i), son = A.aSon(W(i)), [h, setH] = useState(neuf ? 3 : 0), [dit, setDit] = useState(false), vu = h === 3 || dit
-  const indice = () => { const n = h === 0 && !son ? 2 : h + 1; setH(n); if (n === 1) A.amorce(W(i)); else A.stop() }
+  const m = mot(i), k = useVerrou(), son = A.aSon(W(i)), [h, setH] = useState(neuf ? 3 : 0), [dit, setDit] = useState(false), vu = h === 3 || dit
+  const indice = () => { const n = h === 0 && !son ? 2 : h + 1; setH(n); if (n === 3) k.arme(); if (n === 1) A.amorce(W(i)); else A.stop() }
   if (!vu) return <><div className="stage" style={{ gap: 16 }}><Devant m={m} q="Il est là, quelque part. Cherche-le." />
     <div className="col" style={{ margin: 'auto 0', alignItems: 'center', gap: 14, minHeight: 96 }}>{h > 0 && son && <button className="chip" style={{ minHeight: 46, fontSize: 16 }} onClick={() => A.amorce(W(i))}><I n="son" s={20} />Ça commence comme ça</button>}{h > 1 && <div className="tr" style={{ letterSpacing: '.04em' }}>{debut(m.tr)}<span style={{ color: 'var(--line)' }}>{[...m.tr.slice(debut(m.tr).length)].map(c => (c === ' ' ? ' ' : c === '-' ? '-' : '·')).join('')}</span></div>}</div></div>
-    <div className="foot"><div className="duo"><B v="two" onClick={indice}>{h > 1 ? 'Montre-moi' : 'Un indice'}</B><B onClick={() => { setDit(true); A.stop() }}>Je l'ai</B></div></div></>
+    <div className="foot"><div className="duo"><B v="two" onClick={indice}>{h > 1 ? 'Montre-moi' : 'Un indice'}</B><B onClick={() => { k.arme(); setDit(true); A.stop() }}>Je l'ai</B></div></div></>
   return <><div className="stage" style={{ gap: 13 }}><div className="ask">{neuf ? 'On le reprend depuis le début' : dit ? 'C\'était ça ?' : 'Le voilà. Répète-le deux fois.'}</div><Dos m={m} plus /></div>
-    <div className="foot">{dit ? <div className="duo"><B v="two" onClick={() => fin(3)}>Pas tout à fait</B><B onClick={() => { A.sfx('ok'); fin(h) }}>C'était ça</B></div> : <B onClick={() => fin(3)}>Je l'ai répété</B>}</div></>
+    <div className="foot">{dit ? <div className="duo"><B v="two" onClick={k.si(() => fin(3))}>Pas tout à fait</B><B onClick={k.si(() => { A.sfx('ok'); fin(h) })}>C'était ça</B></div> : <B onClick={k.si(() => fin(3))}>Je l'ai répété</B>}</div></>
 }
 
 /* Une phrase entendue, son sens. */

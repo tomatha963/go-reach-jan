@@ -8,12 +8,14 @@ import { I } from './icones'
 export { I }
 
 /* ---------- navigation ---------- */
-export type Over = { k: 'run'; s: Seance } | { k: 'souv'; i?: string } | { k: 'test' | 'set' | 'inst' | 'abc' | 'carnet' | 'dires' }
+export type Over = { k: 'run'; s: Seance } | { k: 'souv'; i?: string; de?: 'carnet' } | { k: 'test' | 'set' | 'inst' | 'abc' | 'carnet' | 'dires' }
 type Ui = { tab: 'tapis' | 'prog' | 'mots' | 'niv'; over: Over | null; toast: string; upd: (() => void) | null }
 export const useUi = create<Ui>(() => ({ tab: 'tapis', over: null, toast: '', upd: null }))
 let tt = 0
 export const toast = (s: string) => { useUi.setState({ toast: s }); clearTimeout(tt); tt = window.setTimeout(() => useUi.setState({ toast: '' }), 3200) }
 export const openO = (over: Over) => { A.stop(); useUi.setState({ over }); history.pushState({ o: 1 }, '') }
+/* Passe d'un écran à l'autre sans toucher à l'historique : le geste de retour ramène toujours au tapis. */
+export const vers = (over: Over) => { A.stop(); useUi.setState({ over }) }
 export const closeO = () => { if (history.state?.o) history.back(); else useUi.setState({ over: null }) }
 addEventListener('popstate', () => { A.stop(); useUi.setState({ over: null }) })
 

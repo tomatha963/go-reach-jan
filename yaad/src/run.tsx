@@ -7,7 +7,7 @@ import { cloture, memo, note as noteM, type Fait } from './lib/cloture'
 import { nomEtape } from './lib/prog'
 import * as A from './lib/audio'
 import type { Grade } from 'ts-fsrs'
-import { B, Fil, I, N, Patch, closeO, openO, s as pl, toast } from './ui'
+import { B, Fil, I, N, Patch, closeO, s as pl, toast, useUi, vers } from './ui'
 import { Dit, Expression, Lire, Oreille, Paires, PhraseSens, Rap, Retrouve, Souvenir, Trou, Tuiles } from './exos'
 import { PAN, PX, dessinePan, zone, type Aspect } from './rug'
 import { aspects, dpr } from './tapis'
@@ -74,5 +74,5 @@ function Fin({ f, s }: { f: FinP; s: Seance }) {
     <h1 className="hj ctr">{n ? `${n} mot${pl(n)} repris` : f.gardes.length ? 'Tu en avais gardé beaucoup' : 'Couleurs ravivées'}</h1>
     <div className="col ctr" style={{ gap: 7, textWrap: 'balance' }}>{f.gardes.length > 0 && <p>{f.gardes.length} {f.gardes.length > 1 ? 'étaient encore là. Je les retire du programme.' : 'était encore là. Je le retire du programme.'}</p>}{f.revus > 0 && <p className="sub">{f.revus} mot{pl(f.revus)} ravivé{pl(f.revus)}.</p>}{f.nom && <p><b className="b6">Étape terminée :</b> {f.nom}.{et ? ` Ensuite, ${nomEtape(asE(et)).replace(/^./, x => x.toLowerCase())}.` : ''}</p>}{f.palier !== null && <p><b className="b6" style={{ color: 'var(--saf2)' }}>Nouveau palier : {NIVEAUX[f.palier].t}.</b></p>}</div>
     {n > 0 && <div className="row wrap" style={{ justifyContent: 'center', gap: 8 }}>{f.neufs.map(w => <button key={w} className="chip" onClick={() => A.play('w:' + w)}><i className="kn or" style={{ width: 12, height: 12 }} />{mot(w).tr}<span className="sub" style={{ fontWeight: 400 }}>{N(mot(w).fr.split(/[,;]/)[0].toLowerCase())}</span></button>)}</div>}</div>
-    <div className="foot"><B onClick={closeO}>Revenir au tapis</B>{!s.rev && <button className="lk" style={{ alignSelf: 'center' }} onClick={() => { const x = seance({ min: 3, ...(s.th && !s.et ? { th: s.th } : {}) }); closeO(); setTimeout(() => openO({ k: 'run', s: x }), 60) }}>Encore trois minutes</button>}</div></div>
+    <div className="foot"><B onClick={() => { useUi.setState({ tab: 'tapis' }); closeO() }}>Revenir au tapis</B>{!s.rev && <button className="lk" style={{ alignSelf: 'center' }} onClick={() => vers({ k: 'run', s: seance({ min: 3, ...(s.th && !s.et ? { th: s.th } : {}) }) })}>Encore trois minutes</button>}</div></div>
 }

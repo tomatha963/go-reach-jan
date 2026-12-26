@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { get, set, useS } from './lib/store'
 import { seance } from './lib/seance'
-import { B, I, closeO, openO, useUi } from './ui'
+import { B, I, closeO, openO, useUi, vers } from './ui'
 import { Bienvenue, Depart, Installer, Resultat, Test } from './accueil'
 import { Reglages, alone, isIOS } from './reglages'
 import { Carnet, Dires, SouvPage } from './carnet'
@@ -28,7 +28,7 @@ export function App() {
   const o = over
   return <><div className="view">{tab === 'tapis' ? <Tapis /> : tab === 'prog' ? <Programme /> : tab === 'mots' ? <Mots /> : <Niveau />}</div>
     <nav className="tabs wool">{TABS.map(([k, ic, l]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => useUi.setState({ tab: k })}><I n={ic} s={27} /><span>{l}</span></button>)}</nav>
-    {o?.k === 'run' && <Run key={o.s.pas.length + (o.s.pas[0]?.t ?? '') + o.s.min} s={o.s} />}{o?.k === 'set' && <Reglages />}{o?.k === 'inst' && <Installer />}{o?.k === 'abc' && <Abc />}{o?.k === 'carnet' && <Carnet />}{o?.k === 'dires' && <Dires />}{o?.k === 'souv' && o.i && <SouvPage key={o.i} i={o.i} />}
-    {o?.k === 'test' && (res ? <Resultat point fin={go => { closeO(); if (go) setTimeout(() => openO({ k: 'run', s: seance() }), 80) }} /> : <Test fin={() => setRes(true)} />)}
+    {o?.k === 'run' && <Run key={o.s.cle} s={o.s} />}{o?.k === 'set' && <Reglages />}{o?.k === 'inst' && <Installer />}{o?.k === 'abc' && <Abc />}{o?.k === 'carnet' && <Carnet />}{o?.k === 'dires' && <Dires />}{o?.k === 'souv' && o.i && <SouvPage key={o.i} i={o.i} de={o.de} />}
+    {o?.k === 'test' && (res ? <Resultat point fin={go => { if (go) vers({ k: 'run', s: seance() }); else closeO() }} /> : <Test fin={() => setRes(true)} />)}
     {upd && !o && <div className="toast" style={{ top: 'auto', bottom: 110, display: 'flex', gap: 14, alignItems: 'center', paddingRight: 10 }}><span>Nouvelle version prête</span><B v="sml" style={{ width: 'auto', minHeight: 40, padding: '6px 14px' }} onClick={upd}>Ouvrir</B></div>}{bulle}</>
 }

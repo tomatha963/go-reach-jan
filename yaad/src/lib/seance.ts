@@ -8,7 +8,8 @@ export type Pas =
   | { t: 'ore'; i: string; o: string[]; img: boolean; rev?: 1 } | { t: 'lit'; i: string; o: string[] }
   | { t: 'trou'; p: string; i: string; o: string[]; at: number; n: number } | { t: 'tui'; p: string } | { t: 'phr'; i: string; o: string[] }
   | { t: 'pai'; ws: string[] } | { t: 'dire'; i: string; o: string[] } | { t: 'souv'; i: string } | { t: 'suite' }
-export type Seance = { pas: Pas[]; et: string | null; th: string | null; min: number; prevu: number; dose: Dose; direct: string[]; plus: string[]; rev?: 1 }
+export type Seance = { cle: number; pas: Pas[]; et: string | null; th: string | null; min: number; prevu: number; dose: Dose; direct: string[]; plus: string[]; rev?: 1 }
+let num = 0
 type Dose = { rev: number; tri: number; neuf: number }
 const DOSES: Record<number, Dose> = { 3: { rev: 5, tri: 4, neuf: 3 }, 6: { rev: 8, tri: 7, neuf: 5 }, 10: { rev: 13, tri: 10, neuf: 8 }, 15: { rev: 20, tri: 13, neuf: 12 } }
 const dose = (m: number) => DOSES[m] ?? DOSES[10]
@@ -46,7 +47,7 @@ export function seance(o: { min?: number; th?: string; rev?: boolean } = {}): Se
   let rv = due().filter(i => !o.th || mot(i).th === o.th).slice(0, o.rev ? 24 : d.rev)
   if (o.rev && rv.length < 6) rv = [...rv, ...Object.keys(g.cards).filter(i => !rv.includes(i)).sort((a, b) => recall(g.cards[a]) - recall(g.cards[b])).slice(0, 8 - rv.length)]
   rv.forEach((i, k) => pas.push(revoir(i, k)))
-  const s: Seance = { pas, et: et?.id ?? null, th: o.th ?? (et && et.th !== 'mix' ? et.th : null), min, prevu: 0, dose: d, direct: [], plus: [], ...(o.rev ? { rev: 1 as const } : {}) }
+  const s: Seance = { cle: ++num, pas, et: et?.id ?? null, th: o.th ?? (et && et.th !== 'mix' ? et.th : null), min, prevu: 0, dose: d, direct: [], plus: [], ...(o.rev ? { rev: 1 as const } : {}) }
   if (o.rev) { s.prevu = pas.length; return s }
   /* Ce qu'on sait déjà perdu se réapprend tout de suite ; le reste se trie d'abord. */
   const apres = et ? g.prog.filter(e => !e.t && e.id !== et.id).slice(0, 5) : [], pool = o.th ? DU[o.th].map(m => m.i).filter(i => !v.p(MOT[i]).fait) : [...(et ? resteDe(et) : []), ...apres.flatMap(e => resteDe(e as Et))]
