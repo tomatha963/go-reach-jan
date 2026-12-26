@@ -39,11 +39,19 @@ export const Patch = ({ pic, s, t, style, children }: { pic: string; s?: number;
 /* Écusson vierge de chaque thème : 1 grenade, 2 indigo, 3 safran, 4 turquoise, 5 écru, 6 vert, 7 lapis, 8 noyer, 9 terracotta, 10 prune, 11 gris, 12 bordeaux. */
 const VIERGE: Record<string, number> = { famille: 3, maison: 6, cuisine: 4, gouts: 1, marche: 9, corps: 10, sante: 4, coeur: 2, gens: 8, habits: 12, temps: 7, nature: 6, animaux: 9, ville: 11, ecole: 2, travail: 6, fetes: 12, enfance: 10, verbes: 7, qualites: 9, petits: 4, monde: 10, moi: 3 }
 /* L'image d'un mot : sa broderie, sa couleur, ou le mot lui-même brodé sur un écusson. */
+/* Largeur réelle du mot le plus long, pour qu'il ne morde jamais sur la couture. */
+const lus = new Map<string, number>(); let regle: CanvasRenderingContext2D | null = null
+function large(w: string, fa: boolean) {
+  const deja = lus.get(w); if (deja) return deja
+  regle ??= document.createElement('canvas').getContext('2d'); if (!regle) return 3
+  regle.font = `700 100px ${fa ? 'Vazir' : 'Rubik'}, sans-serif`
+  const v = Math.max(1, ...w.split(/\s+/).map(x => regle!.measureText(x).width / 100)); if (document.fonts?.check(regle.font, w)) lus.set(w, v); return v
+}
 export function PatchMot({ m, s = 120, t, muet }: { m: Mot; s?: number; t?: boolean; muet?: boolean }) {
   if (m.p?.[0] === 'c') return <Patch pic="ub-5" s={s} t={t}><span className="teinte" style={{ backgroundColor: m.p.slice(1) }} /></Patch>
   if (m.p) return <Patch pic={m.p} s={s} t={t} />
-  const n = VIERGE[m.th] ?? 5, w = m.fa || m.tr, fa = /[\u0600-\u06ff]/.test(w), large = (x: string) => [...x].reduce((a, c) => a + (/[\u200c\u200d]/.test(c) ? 0 : /[سشصض]/.test(c) ? 1.6 : /[ادذرزژلو]/.test(c) ? 0.66 : 1), 0), long = Math.max(...w.split(/\s+/).map(large)), lig = w.split(/\s+/).length
-  return <Patch pic={`ub-${n}`} s={s} t={t}>{!muet && <span className={`brode ${n === 3 || n === 5 || n === 11 ? 'sombre' : ''}`} style={{ fontSize: s * Math.min(0.34, 1.42 / Math.max(3.6, long), 0.5 / lig) * (fa ? 1 : 0.92), ...(fa ? {} : { fontFamily: 'Rubik', direction: 'ltr' as const, lineHeight: 1.15 }) }}>{w}</span>}</Patch>
+  const n = VIERGE[m.th] ?? 5, w0 = m.fa || m.tr, fa = /[\u0600-\u06ff]/.test(w0), w = /\u200c/.test(w0) && large(w0, fa) > 2.7 ? w0.replace(/\u200c/g, ' ') : w0, lig = w.split(/\s+/).length
+  return <Patch pic={`ub-${n}`} s={s} t={t}>{!muet && <span className={`brode ${n === 3 || n === 5 || n === 11 ? 'sombre' : ''}`} style={{ fontSize: s * Math.min(0.34, 0.68 / large(w, fa), 0.5 / lig), ...(fa ? {} : { fontFamily: 'Rubik', direction: 'ltr' as const, lineHeight: 1.15 }) }}>{w}</span>}</Patch>
 }
 /* Le dari, selon l'écriture choisie. */
 /* Un trait d'union ne doit jamais couper un mot en fin de ligne. */
